@@ -441,6 +441,8 @@ final class AppViewModel: ObservableObject {
         localizedText(language: language, english: "Not checked", japanese: "未確認")
     }
 
+    var loginItemService: any LoginItemManaging = SystemLoginItemService()
+
     init(
         settingsStore: SettingsStore? = nil,
         portChecker: PortChecker? = nil,

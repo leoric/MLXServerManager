@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct SettingsSurfaceView: View {
@@ -5,8 +6,12 @@ struct SettingsSurfaceView: View {
     @State private var draftSettings: AppSettings = .defaults
     @State private var savedSettingsSnapshot: AppSettings = .defaults
 
+    @State private var draftLaunchAtLogin = false
+    @State private var savedLaunchAtLogin = false
+    @State private var launchAtLoginError: String?
+
     private var hasUnsavedChanges: Bool {
-        draftSettings != savedSettingsSnapshot
+        draftSettings != savedSettingsSnapshot || draftLaunchAtLogin != savedLaunchAtLogin
     }
 
     var body: some View {
@@ -21,6 +26,9 @@ struct SettingsSurfaceView: View {
             maxConcurrentModelDownloads: $draftSettings.maxConcurrentModelDownloads,
             language: $draftSettings.uiLanguage,
             appearance: $draftSettings.uiAppearance,
+            launchAtLogin: $draftLaunchAtLogin,
+            launchAtLoginRequiresApproval: savedLaunchAtLogin && viewModel.loginItemService.requiresApproval,
+            launchAtLoginError: launchAtLoginError,
             showMenuBarIcon: $draftSettings.showMenuBarIcon,
             backgroundOnLastWindowClose: $draftSettings.backgroundOnLastWindowClose,
             settingsDirectoryPath: viewModel.settingsDirectoryPath,
@@ -57,16 +65,30 @@ struct SettingsSurfaceView: View {
         .onChange(of: draftSettings.uiLanguage) { _, _ in
             applyLanguagePreview()
         }
+        // Login items can be changed in System Settings while the app is running.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if draftLaunchAtLogin == savedLaunchAtLogin {
+                reloadLaunchAtLogin()
+            }
+        }
     }
 
     private func resetDraftFromSavedSettings() {
         savedSettingsSnapshot = viewModel.settings
         draftSettings = viewModel.settings
+        launchAtLoginError = nil
+        reloadLaunchAtLogin()
+    }
+
+    private func reloadLaunchAtLogin() {
+        savedLaunchAtLogin = viewModel.loginItemService.isRegistered
+        draftLaunchAtLogin = savedLaunchAtLogin
     }
 
     private func discardDraftSettings() {
         draftSettings = savedSettingsSnapshot
         viewModel.settings = savedSettingsSnapshot
+        draftLaunchAtLogin = savedLaunchAtLogin
     }
 
     private func applyLanguagePreview() {
@@ -85,6 +107,8 @@ struct SettingsSurfaceView: View {
     private func saveDraftSettings() {
         if viewModel.saveSettingsRequested(draftSettings) {
             savedSettingsSnapshot = draftSettings
+            launchAtLoginError = viewModel.launchAtLoginChangeRequested(draftLaunchAtLogin)
+            reloadLaunchAtLogin()
         } else {
             viewModel.settings = savedSettingsSnapshot
         }

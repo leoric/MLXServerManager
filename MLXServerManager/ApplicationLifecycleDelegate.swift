@@ -6,6 +6,9 @@ final class ApplicationLifecycleDelegate: NSObject, NSApplicationDelegate {
     private var isSystemShutdownRequested = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        LoginLaunchWindowSuppressor.shared.launchFinished(
+            asLoginItem: LoginLaunchWindowSuppressor.wasLaunchedAsLoginItem
+        )
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
             selector: #selector(workspaceWillPowerOff(_:)),
@@ -27,6 +30,7 @@ final class ApplicationLifecycleDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        LoginLaunchWindowSuppressor.shared.cancel()
         MainWindowPresenter.restoreDockIconIfNeeded()
         return true
     }

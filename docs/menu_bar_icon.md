@@ -69,7 +69,13 @@ The menu has no Logs or Settings entries. Logs and Settings are pages inside the
 
 ## Settings
 
-Both settings are in **Settings → General** and follow the usual draft-and-Save behavior. The one exception is removing the icon with ⌘-drag, which has no draft to wait for and is saved immediately.
+These settings are in **Settings → General** and follow the usual draft-and-Save behavior. The one exception is removing the icon with ⌘-drag, which has no draft to wait for and is saved immediately.
+
+### Launch at startup
+
+Default: **off**. Registers the app as a macOS login item. The state is read from macOS rather than stored in `settings.json`, and is applied on Save. When the app is started at login and the menu bar icon is on, the main window is closed and the Dock icon hidden. Opening the app yourself shows the window as usual.
+
+To check manually, install the app in `/Applications`, turn the setting on, then log out and back in, once with the menu bar icon on and once with it off.
 
 ### Menu bar icon
 

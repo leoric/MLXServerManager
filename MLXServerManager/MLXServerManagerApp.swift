@@ -16,14 +16,8 @@ struct MLXServerManagerApp: App {
     var body: some Scene {
         WindowGroup("MLX Server Manager", id: "main") {
             ContentView(viewModel: viewModel)
-                .onAppear {
-                    let model = viewModel
-                    applicationDelegate.viewModel = model
-                    // The outside-server list is only shown by the menu bar icon.
-                    externalMonitor.isScanningEnabled = { [weak model] in
-                        model?.settings.showMenuBarIcon ?? true
-                    }
-                }
+                .background(LoginLaunchWindowReader(showMenuBarIcon: viewModel.settings.showMenuBarIcon))
+                .onAppear(perform: connectAppServices)
         }
         .defaultSize(width: 1280, height: 820)
         .windowStyle(.hiddenTitleBar)
@@ -38,6 +32,17 @@ struct MLXServerManagerApp: App {
                 .withExternalServers(!externalMonitor.servers.isEmpty)
                 .symbolName)
                 .accessibilityLabel(viewModel.menuBarTitle)
+                // A login launch has no lasting window, so connect from here too.
+                .onAppear(perform: connectAppServices)
+        }
+    }
+
+    private func connectAppServices() {
+        let model = viewModel
+        applicationDelegate.viewModel = model
+        // The outside-server list is only shown by the menu bar icon.
+        externalMonitor.isScanningEnabled = { [weak model] in
+            model?.settings.showMenuBarIcon ?? true
         }
     }
 

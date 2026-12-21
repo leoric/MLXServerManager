@@ -29,6 +29,19 @@ extension AppViewModel {
         }
     }
 
+    /// Registers or unregisters the login item. Returns an error description on failure.
+    func launchAtLoginChangeRequested(_ isEnabled: Bool) -> String? {
+        guard isEnabled != loginItemService.isRegistered else { return nil }
+        do {
+            try loginItemService.setRegistered(isEnabled)
+            appendLog("[settings] Launch at startup turned \(isEnabled ? "on" : "off").")
+            return nil
+        } catch {
+            appendLog("[settings] Failed to change launch at startup: \(error.localizedDescription)")
+            return error.localizedDescription
+        }
+    }
+
     func appendSettingsSaveWarnings(_ outcome: SettingsSaveOutcome) {
         for warning in outcome.recoveryWarnings {
             appendLog("[settings] Recovery backup warning: \(warning)")

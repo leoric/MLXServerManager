@@ -12,6 +12,9 @@ struct SettingsPanelView: View {
     @Binding var maxConcurrentModelDownloads: Int
     @Binding var language: AppLanguage
     @Binding var appearance: String
+    @Binding var launchAtLogin: Bool
+    let launchAtLoginRequiresApproval: Bool
+    let launchAtLoginError: String?
     @Binding var showMenuBarIcon: Bool
     @Binding var backgroundOnLastWindowClose: Bool
     let settingsDirectoryPath: String
@@ -154,6 +157,7 @@ struct SettingsPanelView: View {
                     rows: [
                         AnyView(languageSettingRow),
                         AnyView(themeSettingRow),
+                        AnyView(launchAtLoginSettingRow),
                         AnyView(menuBarIconSettingRow),
                         AnyView(lastWindowCloseSettingRow),
                         AnyView(editableSettingRow(
@@ -888,6 +892,35 @@ struct SettingsPanelView: View {
         .padding(.horizontal, rowHorizontalPadding)
         .padding(.vertical, rowVerticalPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var launchAtLoginSettingRow: some View {
+        toggleSettingRow(
+            title: t("Launch at startup", "ログイン時に起動"),
+            detail: launchAtLoginDetail,
+            isOn: $launchAtLogin
+        )
+    }
+
+    private var launchAtLoginDetail: String {
+        if let error = launchAtLoginError {
+            return t("Could not change this setting: \(error)", "この設定を変更できませんでした: \(error)")
+        }
+        if launchAtLoginRequiresApproval {
+            return t(
+                "Waiting for approval. Allow the app in System Settings → General → Login Items.",
+                "承認待ちです。システム設定 → 一般 → ログイン項目でこのアプリを許可してください。"
+            )
+        }
+        return showMenuBarIcon
+            ? t(
+                "Start the app when you log in, in the menu bar without opening a window.",
+                "ログイン時にアプリを起動し、ウインドウを開かずにメニューバーで実行します。"
+            )
+            : t(
+                "Start the app and open its window when you log in.",
+                "ログイン時にアプリを起動してウインドウを開きます。"
+            )
     }
 
     private var menuBarIconSettingRow: some View {

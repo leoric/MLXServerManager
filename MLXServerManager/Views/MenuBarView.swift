@@ -122,7 +122,7 @@ struct MenuBarView: View {
             Divider()
 
             Button(t("Quit", "終了")) {
-                NSApplication.shared.terminate(nil)
+                quit()
             }
         }
         .padding(.vertical, 6)
@@ -141,7 +141,20 @@ struct MenuBarView: View {
         return parts.joined(separator: " · ")
     }
 
+    private func quit() {
+        // The quit confirmation is shown in the main window, so open it first if it will be needed.
+        guard viewModel.hasManagedTerminationTargets else {
+            NSApplication.shared.terminate(nil)
+            return
+        }
+        openMainWindow()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NSApplication.shared.terminate(nil)
+        }
+    }
+
     private func openMainWindow() {
+        LoginLaunchWindowSuppressor.shared.cancel()
         // The Dock icon is hidden while only the menu bar icon is running.
         MainWindowPresenter.restoreDockIconIfNeeded()
         if !MainWindowPresenter.presentExistingWindow() {

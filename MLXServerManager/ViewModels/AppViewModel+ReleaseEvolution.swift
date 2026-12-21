@@ -239,6 +239,11 @@ extension AppViewModel {
         sessionRecoveryStore.recordActive(endpoints: currentSessionRecoveryEndpoints())
     }
 
+    /// Whether quitting will ask what to do with running servers.
+    var hasManagedTerminationTargets: Bool {
+        !currentManagedTerminationTargets().isEmpty
+    }
+
     private func currentManagedTerminationTargets() -> [ManagedTerminationTarget] {
         ApplicationTerminationPolicy.targets(
             models: models,
