@@ -348,6 +348,12 @@ final class AppViewModel: ObservableObject {
     var downloadStorageAssessmentCache: DownloadStorageAssessmentCacheEntry?
     @Published private var modelSizeGigabytesCache: [String: Double] = [:]
     private var unavailableModelSizeCacheKeys: Set<String> = []
+    /// Managed Rapid-MLX profiles whose process has logged its startup-complete line.
+    private var startupCompleteModelIDs: Set<ModelConfig.ID> = []
+    /// Rapid-MLX can need ~40s to get a model ready, and answers /v1/models with 503
+    /// until it logs the line below. So it is watched for up to this long before failing.
+    private static let rapidMLXStartupWaitSeconds: TimeInterval = 60
+    private static let startupCompleteLogMarker = "Application startup complete"
     private var portCheckCache: [String: PortCheckCacheEntry] = [:]
     var profileEditorPortSuggestionEndpointKey: String?
     var addProfilePortSuggestionEndpointKey: String?
@@ -2710,6 +2716,7 @@ final class AppViewModel: ObservableObject {
         }
 
         setRuntimeState(.starting(host: host, port: port), for: model.id)
+        startupCompleteModelIDs.remove(model.id)
         launchFailureDiagnosticCoordinator.begin(modelID: model.id)
         launchFailureDiagnosesByModelID[model.id] = nil
         let outputHandler = managedModelOutputCoordinator.begin(
@@ -2764,7 +2771,8 @@ final class AppViewModel: ObservableObject {
                 port: port,
                 processIdentifier: launchResult.processIdentifier,
                 modelID: model.id,
-                expectedModelID: model.modelID
+                expectedModelID: model.modelID,
+                backend: model.resolvedBackend
             )
             if ready {
                 appendLog("[\(logPrefix)] ready check succeeded for pid \(launchResult.processIdentifier).")
@@ -2795,6 +2803,10 @@ final class AppViewModel: ObservableObject {
     ) {
         launchFailureDiagnosticCoordinator.append(line, modelID: modelID)
         appendLog(line)
+        if line.contains(Self.startupCompleteLogMarker),
+           models.first(where: { $0.id == modelID })?.resolvedBackend == .rapidMLX {
+            startupCompleteModelIDs.insert(modelID)
+        }
         guard detectedFault != nil else {
             return
         }
@@ -3046,7 +3058,8 @@ final class AppViewModel: ObservableObject {
         port: Int,
         processIdentifier: Int32,
         modelID: ModelConfig.ID,
-        expectedModelID: String
+        expectedModelID: String,
+        backend: InferenceBackend
     ) async -> Bool {
         let outcome = await serverLifecycleCoordinator.waitForReadyAfterStart(
             profileID: modelID,
@@ -3054,6 +3067,10 @@ final class AppViewModel: ObservableObject {
             port: port,
             processIdentifier: processIdentifier,
             expectedModelID: expectedModelID,
+            startupMarkerTimeout: backend == .rapidMLX ? Self.rapidMLXStartupWaitSeconds : nil,
+            startupMarkerSeen: { [weak self] in
+                self?.startupCompleteModelIDs.contains(modelID) ?? false
+            },
             isStopRequested: { [weak self] in
                 guard let self else { return true }
                 if case .stopping = self.runtimeStatesByModelID[modelID] {
@@ -3084,6 +3101,12 @@ final class AppViewModel: ObservableObject {
         switch event {
         case .waiting:
             appendLog("[ready] waiting for http://\(host):\(port)/v1/models")
+        case let .waitingForStartupMarker(timeout):
+            appendLog("[ready] waiting up to \(Int(timeout))s for Rapid-MLX to report application startup complete.")
+        case .startupMarkerSeen:
+            appendLog("[ready] Rapid-MLX reported application startup complete; checking http://\(host):\(port)/v1/models")
+        case let .startupMarkerTimedOut(timeout):
+            appendLog("[ready] Rapid-MLX did not report application startup complete within \(Int(timeout))s; making one last /v1/models check.")
         case .processNoLongerRunning:
             appendLog("[ready] wait ended because managed process is no longer running.")
         case .stopRequested:

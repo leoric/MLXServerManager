@@ -2,6 +2,9 @@ import Foundation
 
 nonisolated enum ServerReadyWaitEvent: Equatable {
     case waiting
+    case waitingForStartupMarker(timeout: TimeInterval)
+    case startupMarkerSeen
+    case startupMarkerTimedOut(timeout: TimeInterval)
     case processNoLongerRunning
     case stopRequested
     case readyResponseIgnored
@@ -59,12 +62,16 @@ final class ServerLifecycleCoordinator {
     ) async -> ReadyCheckResult
     typealias PortCheckOperation = @MainActor (_ host: String, _ port: Int) -> PortCheckResult
     typealias SleepOperation = @MainActor (_ nanoseconds: UInt64) async throws -> Void
+    typealias ClockOperation = @MainActor () -> Date
+
+    private static let startupMarkerPollDelayNanoseconds: UInt64 = 250_000_000
 
     private let processRegistry: ModelProcessRegistry
     private let maximumReadyAttempts: Int
     private let readyRetryDelayNanoseconds: UInt64
     private let readyCheckOperation: ReadyCheckOperation
     private let sleepOperation: SleepOperation
+    private let clockOperation: ClockOperation
     private let maximumPortReleaseAttempts: Int
     private let shortPortReleaseDelayNanoseconds: UInt64
     private let longPortReleaseDelayNanoseconds: UInt64
@@ -80,7 +87,8 @@ final class ServerLifecycleCoordinator {
         longPortReleaseDelayNanoseconds: UInt64 = 250_000_000,
         longPortReleaseDelayStartAttempt: Int = 20,
         readyCheckOperation: ReadyCheckOperation? = nil,
-        sleepOperation: SleepOperation? = nil
+        sleepOperation: SleepOperation? = nil,
+        clockOperation: ClockOperation? = nil
     ) {
         self.processRegistry = processRegistry
         self.maximumReadyAttempts = max(maximumReadyAttempts, 1)
@@ -104,6 +112,7 @@ final class ServerLifecycleCoordinator {
         self.sleepOperation = sleepOperation ?? { nanoseconds in
             try await Task.sleep(nanoseconds: nanoseconds)
         }
+        self.clockOperation = clockOperation ?? { Date() }
     }
 
     var runningProfileIDs: Set<ModelConfig.ID> {
@@ -228,16 +237,65 @@ final class ServerLifecycleCoordinator {
         }
     }
 
+    /// Waits for a freshly launched managed process to answer `/v1/models`.
+    ///
+    /// By default this polls immediately. When `startupMarkerTimeout` is set, the
+    /// caller is saying the backend announces its own readiness in its log (for
+    /// example Rapid-MLX's "Application startup complete"). In that mode no
+    /// `/v1/models` request is sent, and nothing is logged per attempt, until
+    /// `startupMarkerSeen` reports the line, or the timeout passes. At the timeout
+    /// a single last probe is made before giving up, so a backend that is serving
+    /// but logs differently is not reported as failed.
     func waitForReadyAfterStart(
         profileID: ModelConfig.ID,
         host: String,
         port: Int,
         processIdentifier: Int32,
         expectedModelID: String,
+        startupMarkerTimeout: TimeInterval? = nil,
+        startupMarkerSeen: () -> Bool = { false },
         isStopRequested: () -> Bool,
         eventHandler: (ServerReadyWaitEvent) -> Void
     ) async -> ServerReadyWaitOutcome {
-        eventHandler(.waiting)
+        if let startupMarkerTimeout {
+            eventHandler(.waitingForStartupMarker(timeout: startupMarkerTimeout))
+            let deadline = clockOperation().addingTimeInterval(max(startupMarkerTimeout, 0))
+
+            while !startupMarkerSeen() {
+                guard processRegistry.processIdentifier(for: profileID) == processIdentifier else {
+                    eventHandler(.processNoLongerRunning)
+                    return .processNoLongerRunning
+                }
+
+                guard !isStopRequested() else {
+                    eventHandler(.stopRequested)
+                    return .stopRequested
+                }
+
+                if clockOperation() >= deadline {
+                    eventHandler(.startupMarkerTimedOut(timeout: startupMarkerTimeout))
+                    return await finalReadyProbe(
+                        profileID: profileID,
+                        host: host,
+                        port: port,
+                        processIdentifier: processIdentifier,
+                        expectedModelID: expectedModelID,
+                        eventHandler: eventHandler
+                    )
+                }
+
+                do {
+                    try await sleepOperation(Self.startupMarkerPollDelayNanoseconds)
+                } catch {
+                    eventHandler(.cancelled)
+                    return .cancelled
+                }
+            }
+
+            eventHandler(.startupMarkerSeen)
+        } else {
+            eventHandler(.waiting)
+        }
 
         for attempt in 1...maximumReadyAttempts {
             guard processRegistry.processIdentifier(for: profileID) == processIdentifier else {
@@ -277,6 +335,25 @@ final class ServerLifecycleCoordinator {
                 eventHandler(.cancelled)
                 return .cancelled
             }
+        }
+
+        eventHandler(.exhausted)
+        return .exhausted
+    }
+
+    private func finalReadyProbe(
+        profileID: ModelConfig.ID,
+        host: String,
+        port: Int,
+        processIdentifier: Int32,
+        expectedModelID: String,
+        eventHandler: (ServerReadyWaitEvent) -> Void
+    ) async -> ServerReadyWaitOutcome {
+        let result = await readyCheckOperation(host, port, expectedModelID)
+        if case let .ready(url, statusCode) = result,
+           processRegistry.processIdentifier(for: profileID) == processIdentifier {
+            eventHandler(.ready(url: url, statusCode: statusCode))
+            return .ready
         }
 
         eventHandler(.exhausted)

@@ -161,6 +161,152 @@ final class ServerLifecycleCoordinatorTests: XCTestCase {
         XCTAssertEqual(events.last, .exhausted)
     }
 
+    func testStartupMarkerGateSendsNoReadyProbeUntilMarkerSeen() async throws {
+        let manager = LifecycleFakeProcessManager(processIdentifier: 101)
+        let registry = ModelProcessRegistry(initialManager: manager)
+        var markerSeen = false
+        var sleepCount = 0
+        var readyCheckCount = 0
+        var probesBeforeMarker = 0
+        let coordinator = ServerLifecycleCoordinator(
+            processRegistry: registry,
+            readyCheckOperation: { _, _, _ in
+                readyCheckCount += 1
+                if !markerSeen { probesBeforeMarker += 1 }
+                return .ready(url: Self.modelsURL, statusCode: 200)
+            },
+            sleepOperation: { _ in
+                sleepCount += 1
+                if sleepCount == 3 { markerSeen = true }
+            }
+        )
+        try startProfile(using: coordinator)
+        var events: [ServerReadyWaitEvent] = []
+
+        let outcome = await coordinator.waitForReadyAfterStart(
+            profileID: "profile",
+            host: "127.0.0.1",
+            port: 8080,
+            processIdentifier: 101,
+            expectedModelID: "owner/model",
+            startupMarkerTimeout: 60,
+            startupMarkerSeen: { markerSeen },
+            isStopRequested: { false },
+            eventHandler: { events.append($0) }
+        )
+
+        XCTAssertEqual(outcome, .ready)
+        XCTAssertEqual(probesBeforeMarker, 0)
+        XCTAssertEqual(readyCheckCount, 1)
+        XCTAssertEqual(
+            events,
+            [
+                .waitingForStartupMarker(timeout: 60),
+                .startupMarkerSeen,
+                .ready(url: Self.modelsURL, statusCode: 200)
+            ]
+        )
+    }
+
+    func testStartupMarkerTimeoutMakesOneFinalProbeThenExhausts() async throws {
+        let manager = LifecycleFakeProcessManager(processIdentifier: 101)
+        let registry = ModelProcessRegistry(initialManager: manager)
+        var now = Date(timeIntervalSince1970: 1_000)
+        var readyCheckCount = 0
+        let coordinator = ServerLifecycleCoordinator(
+            processRegistry: registry,
+            readyCheckOperation: { _, _, _ in
+                readyCheckCount += 1
+                return .notReady(url: Self.modelsURL, statusCode: 503)
+            },
+            sleepOperation: { now = now.addingTimeInterval(Double($0) / 1_000_000_000) },
+            clockOperation: { now }
+        )
+        try startProfile(using: coordinator)
+        var events: [ServerReadyWaitEvent] = []
+
+        let outcome = await coordinator.waitForReadyAfterStart(
+            profileID: "profile",
+            host: "127.0.0.1",
+            port: 8080,
+            processIdentifier: 101,
+            expectedModelID: "owner/model",
+            startupMarkerTimeout: 60,
+            startupMarkerSeen: { false },
+            isStopRequested: { false },
+            eventHandler: { events.append($0) }
+        )
+
+        XCTAssertEqual(outcome, .exhausted)
+        XCTAssertEqual(readyCheckCount, 1)
+        XCTAssertEqual(
+            events,
+            [
+                .waitingForStartupMarker(timeout: 60),
+                .startupMarkerTimedOut(timeout: 60),
+                .exhausted
+            ]
+        )
+    }
+
+    func testStartupMarkerTimeoutStillAcceptsServerThatIsAlreadyServing() async throws {
+        let manager = LifecycleFakeProcessManager(processIdentifier: 101)
+        let registry = ModelProcessRegistry(initialManager: manager)
+        var now = Date(timeIntervalSince1970: 1_000)
+        let coordinator = ServerLifecycleCoordinator(
+            processRegistry: registry,
+            readyCheckOperation: { _, _, _ in .ready(url: Self.modelsURL, statusCode: 200) },
+            sleepOperation: { now = now.addingTimeInterval(Double($0) / 1_000_000_000) },
+            clockOperation: { now }
+        )
+        try startProfile(using: coordinator)
+
+        let outcome = await coordinator.waitForReadyAfterStart(
+            profileID: "profile",
+            host: "127.0.0.1",
+            port: 8080,
+            processIdentifier: 101,
+            expectedModelID: "owner/model",
+            startupMarkerTimeout: 5,
+            startupMarkerSeen: { false },
+            isStopRequested: { false },
+            eventHandler: { _ in }
+        )
+
+        XCTAssertEqual(outcome, .ready)
+    }
+
+    func testStartupMarkerWaitStopsWhenStopRequested() async throws {
+        let manager = LifecycleFakeProcessManager(processIdentifier: 101)
+        let registry = ModelProcessRegistry(initialManager: manager)
+        var readyCheckCount = 0
+        let coordinator = ServerLifecycleCoordinator(
+            processRegistry: registry,
+            readyCheckOperation: { _, _, _ in
+                readyCheckCount += 1
+                return .ready(url: Self.modelsURL, statusCode: 200)
+            }
+        )
+        try startProfile(using: coordinator)
+        var events: [ServerReadyWaitEvent] = []
+
+        let outcome = await coordinator.waitForReadyAfterStart(
+            profileID: "profile",
+            host: "127.0.0.1",
+            port: 8080,
+            processIdentifier: 101,
+            expectedModelID: "owner/model",
+            startupMarkerTimeout: 60,
+            startupMarkerSeen: { false },
+            isStopRequested: { true },
+            eventHandler: { events.append($0) }
+        )
+
+        XCTAssertEqual(outcome, .stopRequested)
+        XCTAssertEqual(readyCheckCount, 0)
+        XCTAssertEqual(events, [.waitingForStartupMarker(timeout: 60), .stopRequested])
+    }
+
     func testStopWaitsForPortToBecomeAvailable() async throws {
         let manager = LifecycleFakeProcessManager(processIdentifier: 101)
         var portResults: [PortCheckResult] = [
