@@ -12,9 +12,9 @@ final class LoginLaunchWindowSuppressor {
     /// `nil` until the app has finished launching.
     private var isSuppressing: Bool?
     private let windows = NSHashTable<NSWindow>.weakObjects()
-    private let close: (NSWindow) -> Void
+    private let close: @MainActor (NSWindow) -> Void
 
-    init(close: @escaping (NSWindow) -> Void = LoginLaunchWindowSuppressor.closeToMenuBar) {
+    init(close: @escaping @MainActor (NSWindow) -> Void = LoginLaunchWindowSuppressor.closeToMenuBar) {
         self.close = close
     }
 
