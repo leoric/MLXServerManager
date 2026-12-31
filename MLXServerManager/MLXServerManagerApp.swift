@@ -16,7 +16,7 @@ struct MLXServerManagerApp: App {
     var body: some Scene {
         WindowGroup("MLX Server Manager", id: "main") {
             ContentView(viewModel: viewModel)
-                .background(LoginLaunchWindowReader(showMenuBarIcon: viewModel.settings.showMenuBarIcon))
+                .background(LoginLaunchWindowReader(startsHidden: startsHiddenAtLogin))
                 .onAppear(perform: connectAppServices)
         }
         .defaultSize(width: 1280, height: 820)
@@ -35,6 +35,15 @@ struct MLXServerManagerApp: App {
                 // A login launch has no lasting window, so connect from here too.
                 .onAppear(perform: connectAppServices)
         }
+    }
+
+    /// A login launch stays windowless only when closing the last window would
+    /// also leave the app in the menu bar.
+    private var startsHiddenAtLogin: Bool {
+        LastWindowCloseAction.resolve(
+            backgroundOnLastWindowClose: viewModel.settings.backgroundOnLastWindowClose,
+            showMenuBarIcon: viewModel.settings.showMenuBarIcon
+        ) == .hideDockIcon
     }
 
     private func connectAppServices() {

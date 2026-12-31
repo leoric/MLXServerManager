@@ -34,6 +34,7 @@ extension AppViewModel {
         guard isEnabled != loginItemService.isRegistered else { return nil }
         do {
             try loginItemService.setRegistered(isEnabled)
+            LoginRelaunchPolicy.update(using: loginItemService)
             appendLog("[settings] Launch at startup turned \(isEnabled ? "on" : "off").")
             return nil
         } catch {

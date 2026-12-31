@@ -18,8 +18,8 @@ nonisolated struct AppSettings: Codable, Hashable {
     var uiAppearance: String
     /// Show the status item in the menu bar.
     var showMenuBarIcon: Bool
-    /// When the last window closes: hide the Dock icon and keep running (menu bar icon on),
-    /// or quit (menu bar icon off). When false the app simply stays in the Dock.
+    /// When the last window closes: hide the Dock icon and keep running (menu bar icon on).
+    /// With the icon off, or when false, the app simply stays in the Dock.
     var backgroundOnLastWindowClose: Bool
 
     static let defaults = AppSettings(

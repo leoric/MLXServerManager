@@ -34,7 +34,7 @@ final class LoginLaunchWindowSuppressor {
         windows.removeAllObjects()
     }
 
-    /// Call only for main windows of an app whose menu bar icon is on.
+    /// Call only for main windows of an app that is set to start hidden at login.
     func windowAttached(_ window: NSWindow) {
         switch isSuppressing {
         case .none: windows.add(window)
@@ -62,22 +62,22 @@ final class LoginLaunchWindowSuppressor {
 
 /// Hands the hosting window to the suppressor.
 struct LoginLaunchWindowReader: NSViewRepresentable {
-    let showMenuBarIcon: Bool
+    let startsHidden: Bool
 
     func makeNSView(context: Context) -> ReaderView {
         let view = ReaderView()
-        view.showMenuBarIcon = showMenuBarIcon
+        view.startsHidden = startsHidden
         return view
     }
 
     func updateNSView(_ view: ReaderView, context: Context) {}
 
     final class ReaderView: NSView {
-        var showMenuBarIcon = false
+        var startsHidden = false
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            guard showMenuBarIcon, let window else { return }
+            guard startsHidden, let window else { return }
             LoginLaunchWindowSuppressor.shared.windowAttached(window)
         }
     }

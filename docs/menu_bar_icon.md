@@ -73,29 +73,31 @@ These settings are in **Settings → General** and follow the usual draft-and-Sa
 
 ### Launch at startup
 
-Default: **off**. Registers the app as a macOS login item. The state is read from macOS rather than stored in `settings.json`, and is applied on Save. When the app is started at login and the menu bar icon is on, the main window is closed and the Dock icon hidden. Opening the app yourself shows the window as usual.
+Default: **off**. Registers the app as a macOS login item. The state is read from macOS rather than stored in `settings.json`, and is applied on Save. When the app is started at login and both **Menu bar icon** and **Close to menu bar** are on, the main window is closed and the Dock icon hidden. Opening the app yourself shows the window as usual.
 
-To check manually, install the app in `/Applications`, turn the setting on, then log out and back in, once with the menu bar icon on and once with it off.
+While the login item is active, the app asks macOS not to reopen it through **Reopen windows when logging back in**, so that only the login item starts it.
+
+To check manually, install the app in `/Applications`, turn the setting on, then log out and back in, once with both options above on and once with either one off.
 
 ### Menu bar icon
 
 Default: **on**. Turning it off removes the status item. Removing the icon by ⌘-dragging it out of the menu bar also turns this setting off and saves it.
 
-### When all windows are closed
+### Close to menu bar
 
-Default: **off**. The outcome depends on the menu bar icon setting:
+Default: **off**. The toggle is available only while **Menu bar icon** is on. The outcome depends on both settings:
 
 | This option | Menu bar icon | Closing the last window |
 | --- | --- | --- |
 | Off | Any | The app stays running with its Dock icon (previous behavior). |
 | On | On | The Dock icon is hidden and the app keeps running in the menu bar. |
-| On | Off | The app quits, because nothing could bring it back. |
+| On | Off | The app stays running with its Dock icon, which is the way back to it. |
 
 Details:
 
 - Only the main window counts. Sheets, alerts, and panels do not.
 - A minimized window counts as an open window.
-- Quitting uses the normal quit path, so any confirmation or server-shutdown handling is the same as ⌘Q.
+- Closing windows never quits the app. The quit confirmation is an application alert, so it appears with or without a main window.
 - The Dock icon returns when a main window is opened again: with **Manage…**, by launching the app again, or by any other way a main window appears.
 - If the menu bar icon is removed while the Dock icon is hidden, the Dock icon is restored so the app stays reachable.
 
@@ -116,6 +118,6 @@ Not covered by automated tests, because they depend on a running app and window 
 
 1. Start a profile: the icon is filled. Stop it: the icon is outline.
 2. Run `rapid-mlx serve <model> --port 8090` in a terminal. Within about 5 seconds the icon shows the outside-server symbol and the menu lists it with its port.
-3. Turn **When all windows are closed** on, close the window: the Dock icon disappears and the menu bar icon stays. Choose **Manage…**: the Dock icon and window return.
-4. Turn the menu bar icon off, close the window with the option on: the app quits.
+3. Turn **Close to menu bar** on, close the window: the Dock icon disappears and the menu bar icon stays. Choose **Manage…**: the Dock icon and window return.
+4. Turn the menu bar icon off, close the window with the option on: the app stays in the Dock. Start a profile, close the window and quit: the confirmation appears.
 5. With the menu bar icon off and the window open, run `rapid-mlx serve <model> --port 8090` in a terminal and confirm via Activity Monitor that the app spawns no `ps` / `lsof` processes. Turn the icon back on and confirm the server appears within about 5 seconds.

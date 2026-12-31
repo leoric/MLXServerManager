@@ -46,7 +46,7 @@ final class MenuBarSettingsTests: XCTestCase {
         XCTAssertEqual(action(background: false, icon: true), .keepInDock)
         XCTAssertEqual(action(background: false, icon: false), .keepInDock)
         XCTAssertEqual(action(background: true, icon: true), .hideDockIcon)
-        XCTAssertEqual(action(background: true, icon: false), .quit)
+        XCTAssertEqual(action(background: true, icon: false), .keepInDock)
     }
 
     // MARK: - Icon removed from the menu bar (⌘-drag)

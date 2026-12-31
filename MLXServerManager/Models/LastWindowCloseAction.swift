@@ -6,11 +6,10 @@ nonisolated enum LastWindowCloseAction: Equatable, Sendable {
     case keepInDock
     /// Menu bar icon is on: hide the Dock icon and keep running in the menu bar.
     case hideDockIcon
-    /// Menu bar icon is off: nothing could bring the app back, so quit.
-    case quit
 
     static func resolve(backgroundOnLastWindowClose: Bool, showMenuBarIcon: Bool) -> LastWindowCloseAction {
         guard backgroundOnLastWindowClose else { return .keepInDock }
-        return showMenuBarIcon ? .hideDockIcon : .quit
+        // Without the icon, the Dock icon is the way back to the app.
+        return showMenuBarIcon ? .hideDockIcon : .keepInDock
     }
 }

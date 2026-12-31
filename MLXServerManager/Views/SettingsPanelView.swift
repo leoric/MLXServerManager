@@ -912,7 +912,7 @@ struct SettingsPanelView: View {
                 "承認待ちです。システム設定 → 一般 → ログイン項目でこのアプリを許可してください。"
             )
         }
-        return showMenuBarIcon
+        return showMenuBarIcon && backgroundOnLastWindowClose
             ? t(
                 "Start the app when you log in, in the menu bar without opening a window.",
                 "ログイン時にアプリを起動し、ウインドウを開かずにメニューバーで実行します。"
@@ -936,21 +936,22 @@ struct SettingsPanelView: View {
 
     private var lastWindowCloseSettingRow: some View {
         toggleSettingRow(
-            title: t("When all windows are closed", "すべてのウインドウを閉じたとき"),
+            title: t("Close to menu bar", "閉じるとメニューバーに常駐"),
             detail: showMenuBarIcon
                 ? t(
-                    "Hide the Dock icon and keep running in the menu bar. Turn this off to keep the app in the Dock.",
-                    "Dockアイコンを非表示にして、メニューバーで実行を続けます。オフにするとDockに残ります。"
+                    "When all windows are closed, hide the Dock icon and keep running in the menu bar. Turn this off to keep the app in the Dock.",
+                    "すべてのウインドウを閉じると、Dockアイコンを非表示にしてメニューバーで実行を続けます。オフにするとDockに残ります。"
                 )
                 : t(
-                    "Quit the app, because the menu bar icon is turned off. Turn this off to keep the app in the Dock.",
-                    "メニューバーアイコンがオフのため、アプリを終了します。オフにするとDockに残ります。"
+                    "Turn on Menu bar icon to use this. Until then, the app stays in the Dock when all windows are closed.",
+                    "使用するにはメニューバーアイコンをオンにしてください。オフの間は、すべてのウインドウを閉じてもアプリはDockに残ります。"
                 ),
-            isOn: $backgroundOnLastWindowClose
+            isOn: $backgroundOnLastWindowClose,
+            isEnabled: showMenuBarIcon
         )
     }
 
-    private func toggleSettingRow(title: String, detail: String, isOn: Binding<Bool>) -> some View {
+    private func toggleSettingRow(title: String, detail: String, isOn: Binding<Bool>, isEnabled: Bool = true) -> some View {
         HStack(alignment: .center, spacing: 22) {
             rowText(title: title, detail: detail)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -958,6 +959,7 @@ struct SettingsPanelView: View {
             Toggle(isOn: isOn) {
                 EmptyView()
             }
+            .disabled(!isEnabled)
             .labelsHidden()
             .toggleStyle(.switch)
             .frame(width: controlWidth, height: 30, alignment: .leading)

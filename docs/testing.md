@@ -118,7 +118,7 @@ Target service behavior without launching the full UI:
 - Press `⌘,` with the main window focused and confirm the Settings destination opens.
 - Open the application menu and confirm `Settings…` shows `⌘,`.
 - Switch the language to Japanese and confirm the menu item reads `設定…`.
-- Close the main window (the app keeps running in the Dock, or from the menu bar if `When all windows are closed` is on), press `⌘,`, and confirm one main window reopens on Settings.
+- Close the main window (the app keeps running in the Dock, or from the menu bar if `Close to menu bar` is on), press `⌘,`, and confirm one main window reopens on Settings.
 - Minimize the main window, press `⌘,`, and confirm it is restored on Settings without a second window.
 - With Settings already visible, press `⌘,` and confirm nothing changes except the window coming forward.
 - Confirm `⌘,` does not start, stop, or restart servers, run diagnostics, or change saved settings.
