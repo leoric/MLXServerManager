@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class DownloadAndReadyInternalTests: XCTestCase {
     func testSelectingSearchResultUpdatesDownloadTargetAndDisplayName() {
-        let viewModel = AppViewModel()
+        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: makeAppDirectoryName()))
         let result = HuggingFaceSearchResult(
             id: "owner/selected-model",
             downloads: 10,

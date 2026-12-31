@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class EnglishModeVisibleTextTests: XCTestCase {
     func testEnglishModeViewModelVisibleTextUsesEnglishOnly() {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         let viewModel = AppViewModel(settingsStore: store)
         viewModel.settings.uiLanguage = .english
 

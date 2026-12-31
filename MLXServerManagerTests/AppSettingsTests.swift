@@ -88,7 +88,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testSettingsStoreLoadsAuthoritativeCombinedSnapshot() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -123,7 +123,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testModelsOnlySavePreservesSettingsInCombinedSnapshot() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -154,7 +154,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testCorruptedCombinedSnapshotRecoversFromAuthoritativeBackupInsteadOfLegacyFiles() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -181,7 +181,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testCorruptedAuthoritativeStateWithoutBackupDoesNotLoadStaleLegacyMirrors() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -211,7 +211,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testCorruptedAuthoritativeStateAndBackupDoesNotLoadLegacyMirrors() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -232,7 +232,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testFailedLoadBlocksLaterSaveWithoutChangingAuthoritativeFiles() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -262,7 +262,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testWriteBlockRemainsLatchedAcrossStoreInstancesAfterFilesAreExternallyRepaired() throws {
-        let appDirectoryName = "MLXServerManagerTests-\(UUID().uuidString)"
+        let appDirectoryName = makeAppDirectoryName()
         let store = SettingsStore(appDirectoryName: appDirectoryName)
         defer {
             if let url = try? store.settingsDirectoryURL {
@@ -298,7 +298,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testCorruptedLegacySettingsBlocksSaveAndPreservesLegacyFiles() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -325,7 +325,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testCorruptedLegacyModelsBlocksSaveAndPreservesLegacyFiles() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -392,7 +392,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testLegacyMirrorsLoadWhenNoAuthoritativeStateExists() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -428,7 +428,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testMissingPrimarySnapshotRecoversFromBackup() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -448,7 +448,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testMirrorWriteFailureIsNonfatalAfterAuthoritativeSnapshotIsSaved() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -473,7 +473,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testBackupWriteFailureIsReportedWithoutInvalidatingPrimarySnapshot() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -497,7 +497,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testUnsupportedAuthoritativeSchemaDoesNotFallBackOrOverwriteState() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -526,7 +526,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testSettingsStoreMigratesAuthoritativeSchemaOneToSchemaThree() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -564,7 +564,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testSettingsStoreMigratesAuthoritativeSchemaTwoToSchemaThree() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)
@@ -597,7 +597,7 @@ final class AppSettingsTests: XCTestCase {
     }
 
     func testSettingsStorePersistsBenchmarkResultsSeparately() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let url = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: url)

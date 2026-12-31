@@ -122,7 +122,7 @@ final class AppCommandShortcutTests: XCTestCase {
     private func makeViewModel() -> AppViewModel {
         AppViewModel(
             settingsStore: SettingsStore(
-                appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)"
+                appDirectoryName: makeAppDirectoryName()
             )
         )
     }

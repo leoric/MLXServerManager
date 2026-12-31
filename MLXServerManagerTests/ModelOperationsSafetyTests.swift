@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class ModelOperationsSafetyTests: XCTestCase {
     func testFailedAuthoritativeSaveDoesNotPublishModelOrSettingsMutations() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         defer {
             if let directory = try? store.settingsDirectoryURL {
                 try? FileManager.default.removeItem(at: directory)
@@ -32,7 +32,7 @@ final class ModelOperationsSafetyTests: XCTestCase {
     }
 
     func testDuplicateProfileWarningDetectsDuplicateEndpoint() throws {
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         let first = ModelConfig(
             modelID: "owner/model-a",
             displayName: "A",
@@ -65,7 +65,7 @@ final class ModelOperationsSafetyTests: XCTestCase {
     }
 
     func testSafetySummaryIncludesImplementedRowsOnly() {
-        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)"))
+        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: makeAppDirectoryName()))
         viewModel.settings.uiLanguage = .english
         let keys = viewModel.selectedModelSafetyRows.map(\.0)
 
@@ -78,7 +78,7 @@ final class ModelOperationsSafetyTests: XCTestCase {
     }
 
     func testRecoveryIssueDefaultsToNoRecoveryNeeded() {
-        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)"))
+        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: makeAppDirectoryName()))
 
         XCTAssertEqual(viewModel.currentRecoveryIssue.category, .none)
         XCTAssertEqual(viewModel.currentRecoveryIssue.severity, .ok)
@@ -86,7 +86,7 @@ final class ModelOperationsSafetyTests: XCTestCase {
     }
 
     func testTroubleshootingSummaryIncludesRecoveryAndSafety() {
-        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)"))
+        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: makeAppDirectoryName()))
         viewModel.settings.uiLanguage = .english
 
         XCTAssertTrue(viewModel.copyableTroubleshootingSummary.contains("MLX Server Manager Troubleshooting Summary"))
@@ -115,7 +115,7 @@ final class ModelOperationsSafetyTests: XCTestCase {
             enableThinking: false,
             notes: ""
         )
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         let settings = AppSettings(
             mlxServerExecutablePath: executableURL.path,
             defaultHost: "127.0.0.1",
@@ -374,7 +374,7 @@ final class ModelOperationsSafetyTests: XCTestCase {
             enableThinking: true,
             notes: ""
         )
-        let store = SettingsStore(appDirectoryName: "MLXServerManagerTests-\(UUID().uuidString)")
+        let store = SettingsStore(appDirectoryName: makeAppDirectoryName())
         try store.save(settings: .defaults, models: [smallModel, largeModel])
 
         let viewModel = AppViewModel(settingsStore: store)

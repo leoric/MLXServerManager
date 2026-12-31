@@ -49,7 +49,7 @@ final class NetworkExposureAdvisorTests: XCTestCase {
 @MainActor
 final class NetworkExposureStartConfirmationTests: XCTestCase {
     func testStartRequestForNetworkAccessibleHostRequiresConfirmationBeforeLaunch() {
-        let viewModel = AppViewModel()
+        let viewModel = AppViewModel(settingsStore: SettingsStore(appDirectoryName: makeAppDirectoryName()))
         let model = ModelConfig(
             modelID: "owner/network-model",
             displayName: "Network Model",
