@@ -31,7 +31,7 @@ cd MLXServerManager
 
 Or download and unzip `https://github.com/leoric/MLXServerManager/archive/refs/heads/main.zip`.
 
-Use the repository's source, not the GitHub Release asset. The Release asset (`MLXServerManager-vXX.X.X-unsigned.zip`) is a prebuilt app, not source.
+Use the repository's source, not the GitHub Release asset. The Release asset (`MLXServerManager-<version>-AppleSilicon.dmg`) is a prebuilt app, not source.
 
 ## Project layout
 
@@ -200,7 +200,7 @@ An unsigned app built on your own Mac opens without trouble. If you copy it to a
 xattr -dr com.apple.quarantine /path/to/MLXServerManager.app
 ```
 
-Published builds are not notarized. `scripts/build-installer.sh` can sign and notarize if you have a Developer ID (see [Build a DMG](#build-a-dmg)). See [docs/distribution.md](docs/distribution.md) and [docs/distribution_build.md](docs/distribution_build.md) for the unsigned distribution policy.
+Published builds are not notarized. `scripts/build-installer.sh` can sign and notarize if you have a Developer ID (see [Build a DMG](#build-a-dmg)). See [docs/distribution.md](docs/distribution.md) and [docs/distribution_build.md](docs/distribution_build.md) for the distribution policy.
 
 ## Build a DMG
 
